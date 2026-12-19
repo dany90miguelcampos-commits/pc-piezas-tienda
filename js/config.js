@@ -1,17 +1,32 @@
 /**
  * CONFIGURACIÓN DEL PORTAL
  * ------------------------
- * Para producción (gratis) con Supabase:
- * 1. Crea un proyecto en https://supabase.com (plan gratuito)
- * 2. Ejecuta sql/schema.sql en el SQL Editor
- * 3. Crea el bucket de Storage "product-images" (público)
- * 4. Crea un usuario admin en Authentication > Users (email/password)
- * 5. Pega aquí tu Project URL y anon/public key (Settings > API)
+ * OPCIÓN A (recomendada): Firebase (gratis)
+ * 1. Crea un proyecto en https://console.firebase.google.com
+ * 2. Activa Authentication (Email/Password), Firestore Database y Storage
+ * 3. Crea una app Web y pega aquí firebaseConfig
+ * 4. Aplica las reglas de seguridad (ver README / instrucciones)
  *
- * Si dejas SUPABASE_URL vacío, el portal funciona en MODO DEMO local
- * (los datos se guardan en el navegador, útil para pruebas).
+ * OPCIÓN B: Supabase (gratis)
+ * 1. Crea proyecto en https://supabase.com
+ * 2. Ejecuta sql/schema.sql
+ * 3. Crea bucket "product-images" (public)
+ * 4. Pega URL y anon key
+ *
+ * Si no configuras Firebase ni Supabase, funciona en MODO DEMO local.
  */
 window.APP_CONFIG = {
+  // --- Firebase ---
+  FIREBASE_CONFIG: {
+    apiKey: "",
+    authDomain: "",
+    projectId: "",
+    storageBucket: "",
+    messagingSenderId: "",
+    appId: ""
+  },
+
+  // --- Supabase (alternativa) ---
   SUPABASE_URL: '', // ej: 'https://xxxx.supabase.co'
   SUPABASE_ANON_KEY: '', // ej: 'eyJhbGciOi...'
 
@@ -25,7 +40,7 @@ window.APP_CONFIG = {
   ADMIN_PHONE: '', // número móvil del administrador para recibir notificaciones de pedidos (ej: 593999999999)
   NOTIFY_METHOD: 'whatsapp', // 'whatsapp' o 'sms'
 
-  // Admin demo (solo modo local/demo, SIN Supabase)
+  // Admin demo (solo modo local/demo, SIN backend)
   DEMO_ADMIN_USER: 'admin',
   DEMO_ADMIN_PASS: 'admin123',
 };

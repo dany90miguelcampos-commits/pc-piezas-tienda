@@ -43,12 +43,15 @@
   function renderModeNotes(mode) {
     const loginNote = $('loginModeNote');
     const adminNote = $('adminModeNote');
-    if (mode === 'supabase') {
+    if (mode === 'firebase') {
+      loginNote.innerHTML = '<strong>Modo Firebase:</strong> ingresa con el email y contraseña del usuario administrador creado en Firebase Authentication.';
+      adminNote.innerHTML = '<strong>Modo Firebase:</strong> los cambios se guardan en Firestore/Storage y se reflejan en la tienda para todos los usuarios.';
+    } else if (mode === 'supabase') {
       loginNote.innerHTML = '<strong>Modo Supabase:</strong> ingresa con el email y contraseña del usuario administrador creado en Supabase Auth.';
       adminNote.innerHTML = '<strong>Modo Supabase:</strong> los cambios se guardan en la base de datos y se reflejan en la tienda para todos los usuarios.';
     } else {
-      loginNote.innerHTML = '<strong>Modo demo local:</strong> los datos se guardan solo en este navegador (localStorage). Para que los cambios sean reales para todos, configura Supabase en <code>js/config.js</code>.';
-      adminNote.innerHTML = '<strong>Modo demo local:</strong> estás editando datos locales de este navegador. Esto sirve para pruebas. Para producción, configura Supabase y los cambios serán persistentes y visibles para todos.';
+      loginNote.innerHTML = '<strong>Modo demo local:</strong> los datos se guardan solo en este navegador (localStorage). Para que los cambios sean reales para todos, configura Firebase en <code>js/config.js</code>.';
+      adminNote.innerHTML = '<strong>Modo demo local:</strong> estás editando datos locales de este navegador. Para producción configura Firebase y los cambios serán visibles para todos.';
     }
   }
 

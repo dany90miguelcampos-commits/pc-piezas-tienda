@@ -45,7 +45,7 @@
           </div>
           <button class="btn btn-primary btn-block" type="submit" id="loginBtn">Entrar</button>
         </form>
-        <p class="form-help" style="margin-top:14px;">En modo demo local: usuario <strong>admin</strong> / contraseña <strong>admin123</strong>. En producción usa el usuario creado en Supabase Auth.</p>
+        <p class="form-help" style="margin-top:14px;">Modo demo: usuario <strong>admin</strong> / contraseña <strong>admin123</strong>. En producción usa el email/contraseña del administrador creado en Firebase (Authentication).</p>
       </section>
 
       <!-- Admin panel -->
@@ -261,6 +261,12 @@
 
   <div class="toast-container" id="toastContainer"></div>
 
+  <!-- Firebase (compat) - se usa si configuras FIREBASE_CONFIG en js/config.js -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+  <!-- Supabase (opcional) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
   <script src="js/store.js"></script>

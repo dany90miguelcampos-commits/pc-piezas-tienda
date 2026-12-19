@@ -96,11 +96,9 @@
 
   function setModeBadge(mode) {
     const el = $('modeBadge');
-    if (mode === 'supabase') {
-      el.textContent = 'Conectado a Supabase';
-    } else {
-      el.textContent = 'Modo demo local (configura Supabase para producción)';
-    }
+    if (mode === 'firebase') el.textContent = 'Conectado a Firebase';
+    else if (mode === 'supabase') el.textContent = 'Conectado a Supabase';
+    else el.textContent = 'Modo demo local (configura Firebase para producción)';
   }
 
   function hydrateStoreName() {
