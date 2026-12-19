@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PC Parts Store - Partes y Piezas</title>
+  <meta name="description" content="Portal de partes y piezas de computadora. Arma tu kit según compatibilidad y disponibilidad." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Top bar -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#" id="brandHome">
+        <span class="brand-icon">🖥️</span>
+        <span class="brand-text">
+          <span class="brand-name" id="storeName">PC Parts Store</span>
+          <span class="brand-tagline" id="storeTagline">Partes y piezas para tu PC</span>
+        </span>
+      </a>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost hide-mobile" id="navCatalogBtn">Catálogo</button>
+        <button class="btn btn-ghost hide-mobile" id="navKitBtn">Arma tu Kit</button>
+        <a class="btn btn-ghost hide-mobile" href="admin.html">Administración</a>
+        <button class="cart-btn" id="openCartBtn" aria-label="Abrir carrito">
+          <span class="cart-icon">🛒</span>
+          <span>Carrito</span>
+          <span class="cart-badge" id="cartBadge">0</span>
+        </button>
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menú">☰</button>
+      </div>
+    </div>
+    <div class="mobile-nav" id="mobileNav">
+      <button class="mobile-nav-link" id="mNavCatalog">Catálogo</button>
+      <button class="mobile-nav-link" id="mNavKit">Arma tu Kit</button>
+      <a class="mobile-nav-link" href="admin.html">Administración</a>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero" id="heroSection">
+    <div class="container hero-inner">
+      <div class="hero-copy">
+        <p class="eyebrow">Tu tienda de confianza</p>
+        <h1>Encuentra la pieza perfecta para tu PC</h1>
+        <p class="hero-sub">Explora nuestro stock disponible, filtra por compatibilidad y arma el kit ideal para tu equipo. Fácil, rápido y claro.</p>
+        <div class="hero-cta">
+          <button class="btn btn-primary" id="heroCatalogBtn">Ver catálogo</button>
+          <button class="btn btn-outline" id="heroKitBtn">Armar mi kit</button>
+        </div>
+        <div class="hero-stats">
+          <div class="stat"><span class="stat-num" id="statProducts">0</span><span class="stat-label">Productos</span></div>
+          <div class="stat"><span class="stat-num" id="statInStock">0</span><span class="stat-label">En stock</span></div>
+          <div class="stat"><span class="stat-num" id="statCategories">0</span><span class="stat-label">Categorías</span></div>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="hero-card">
+          <div class="hero-card-icon">⚙️</div>
+          <h3>Compatibilidad inteligente</h3>
+          <p>Selecciona la generación de tu placa y te mostramos solo las piezas compatibles (por ejemplo, DDR4 para Intel 8va gen).</p>
+          <ul class="hero-checks">
+            <li>✅ Stock en tiempo real</li>
+            <li>✅ Imágenes de cada producto</li>
+            <li>✅ Retiro o entrega a domicilio</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Catalog -->
+  <main class="section" id="catalogSection">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Catálogo</p>
+          <h2>Partes y piezas disponibles</h2>
+          <p class="section-sub">Filtra por categoría, generación o tipo de memoria para encontrar exactamente lo que necesitas.</p>
+        </div>
+      </div>
+
+      <!-- Category pills -->
+      <div class="category-pills" id="categoryPills">
+        <!-- JS -->
+      </div>
+
+      <!-- Filters -->
+      <div class="filters-bar">
+        <div class="filter-group filter-search">
+          <label for="searchInput">Buscar</label>
+          <input type="text" id="searchInput" class="input" placeholder="Ej: i5, DDR4, SSD, ASUS..." />
+        </div>
+        <div class="filter-group">
+          <label for="filterGeneration">Generación / Plataforma</label>
+          <select id="filterGeneration" class="input">
+            <option value="">Todas las generaciones</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filterRamType">Tipo de RAM</label>
+          <select id="filterRamType" class="input">
+            <option value="">Todos los tipos</option>
+            <option value="DDR3">DDR3</option>
+            <option value="DDR4">DDR4</option>
+            <option value="DDR5">DDR5</option>
+          </select>
+        </div>
+        <div class="filter-group filter-check">
+          <label class="checkbox-label">
+            <input type="checkbox" id="filterInStock" checked />
+            <span>Solo con stock</span>
+          </label>
+        </div>
+        <div class="filter-group filter-actions">
+          <button class="btn btn-ghost" id="clearFiltersBtn">Limpiar filtros</button>
+        </div>
+      </div>
+
+      <div class="results-meta">
+        <span id="resultsCount">0 productos</span>
+        <div class="view-note" id="compatNote" style="display:none;"></div>
+      </div>
+
+      <!-- Product grid -->
+      <div class="product-grid" id="productGrid">
+        <!-- JS -->
+      </div>
+      <div class="empty-state" id="emptyState" style="display:none;">
+        <div class="empty-icon">🔎</div>
+        <h3>No se encontraron productos</h3>
+        <p>Prueba ajustando los filtros o selecciona otra categoría.</p>
+        <button class="btn btn-outline" id="emptyClearBtn">Limpiar filtros</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Kit Builder -->
+  <section class="section section-alt" id="kitSection">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Arma tu kit</p>
+          <h2>Construye tu combinación compatible</h2>
+          <p class="section-sub">Elige tu motherboard y te mostraremos microprocesadores, memorias RAM y disipadores compatibles según stock disponible. También puedes escoger libremente sin especificar generación.</p>
+        </div>
+      </div>
+
+      <div class="kit-layout">
+        <div class="kit-steps">
+          <div class="kit-step">
+            <div class="kit-step-head">
+              <span class="step-num">1</span>
+              <div>
+                <h3>Motherboard (placa base)</h3>
+                <p>Elige la base de tu equipo. Esto ayudará a filtrar piezas compatibles.</p>
+              </div>
+            </div>
+            <select id="kitMotherboard" class="input">
+              <option value="">-- Selecciona una motherboard (opcional) --</option>
+            </select>
+            <div class="kit-selection" id="kitMotherboardInfo"></div>
+          </div>
+
+          <div class="kit-step">
+            <div class="kit-step-head">
+              <span class="step-num">2</span>
+              <div>
+                <h3>Microprocesador (CPU)</h3>
+                <p>Se filtra por socket/generación compatible con la placa seleccionada.</p>
+              </div>
+            </div>
+            <select id="kitCpu" class="input">
+              <option value="">-- Selecciona un microprocesador --</option>
+            </select>
+            <div class="kit-selection" id="kitCpuInfo"></div>
+          </div>
+
+          <div class="kit-step">
+            <div class="kit-step-head">
+              <span class="step-num">3</span>
+              <div>
+                <h3>Memoria RAM</h3>
+                <p>Se muestra el tipo compatible con la placa (ej. DDR4 para Intel 8va).</p>
+              </div>
+            </div>
+            <select id="kitRam" class="input">
+              <option value="">-- Selecciona una memoria RAM --</option>
+            </select>
+            <div class="kit-selection" id="kitRamInfo"></div>
+          </div>
+
+          <div class="kit-step">
+            <div class="kit-step-head">
+              <span class="step-num">4</span>
+              <div>
+                <h3>Disipador / Cooler</h3>
+                <p>Se filtra por socket compatible.</p>
+              </div>
+            </div>
+            <select id="kitCooler" class="input">
+              <option value="">-- Selecciona un disipador --</option>
+            </select>
+            <div class="kit-selection" id="kitCoolerInfo"></div>
+          </div>
+        </div>
+
+        <div class="kit-summary">
+          <div class="summary-card">
+            <h3>Resumen de tu kit</h3>
+            <div class="summary-lines" id="kitSummaryLines">
+              <div class="summary-empty">Selecciona componentes para ver tu kit.</div>
+            </div>
+            <div class="summary-divider"></div>
+            <div class="summary-total">
+              <span>Total del kit</span>
+              <strong id="kitTotal">$0.00</strong>
+            </div>
+            <p class="summary-note" id="kitCompatNote">La compatibilidad se aplica automáticamente cuando seleccionas una motherboard.</p>
+            <div class="summary-actions">
+              <button class="btn btn-primary btn-block" id="addKitToCartBtn">Agregar kit al carrito</button>
+              <button class="btn btn-ghost btn-block" id="resetKitBtn">Limpiar selección</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works / trust -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head center">
+        <p class="eyebrow">Cómo funciona</p>
+        <h2>Compra en 3 pasos</h2>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-card-icon">1</div>
+          <h3>Elige tus piezas</h3>
+          <p>Explora el catálogo o arma un kit compatible según la generación y socket de tu motherboard.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-card-icon">2</div>
+          <h3>Confirma tu pedido</h3>
+          <p>Agrega al carrito y elige si prefieres retiro en local o entrega a domicilio (con costo adicional).</p>
+        </div>
+        <div class="step-card">
+          <div class="step-card-icon">3</div>
+          <h3>Recibe tu equipo</h3>
+          <p>Coordinamos la entrega o el retiro. Así de simple.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="footer-brand">🖥️ <span id="footerStoreName">PC Parts Store</span></div>
+        <p class="footer-text">Portal de partes y piezas de computadora. Stock sujeto a disponibilidad.</p>
+      </div>
+      <div class="footer-links">
+        <a href="#catalogSection" id="footerCatalog">Catálogo</a>
+        <a href="#kitSection" id="footerKit">Arma tu kit</a>
+        <a href="admin.html">Administración</a>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>© <span id="footerYear"></span> <span id="footerStoreName2">PC Parts Store</span>. Todos los derechos reservados.</span>
+      <span class="footer-mode" id="modeBadge"></span>
+    </div>
+  </footer>
+
+  <!-- Product Modal -->
+  <div class="modal" id="productModal" aria-hidden="true">
+    <div class="modal-backdrop" id="productModalBackdrop"></div>
+    <div class="modal-panel">
+      <button class="modal-close" id="productModalClose" aria-label="Cerrar">✕</button>
+      <div class="modal-body" id="productModalBody">
+        <!-- JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Cart Drawer -->
+  <div class="drawer" id="cartDrawer" aria-hidden="true">
+    <div class="drawer-backdrop" id="cartBackdrop"></div>
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <h3>Tu carrito</h3>
+        <button class="modal-close" id="cartClose" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="drawer-body" id="cartItems">
+        <!-- JS -->
+      </div>
+      <div class="drawer-foot">
+        <div class="delivery-options">
+          <p class="delivery-title">Método de entrega</p>
+          <label class="radio-label">
+            <input type="radio" name="deliveryMethod" value="pickup" checked />
+            <span>Retiro por el cliente <small>(sin costo)</small></span>
+          </label>
+          <label class="radio-label">
+            <input type="radio" name="deliveryMethod" value="delivery" />
+            <span>Entrega a domicilio <small>(+<span id="deliveryFeeLabel">$5.00</span>)</small></span>
+          </label>
+          <div class="delivery-address" id="deliveryAddressWrap" style="display:none;">
+            <label for="deliveryAddress">Dirección / referencia de entrega</label>
+            <input type="text" id="deliveryAddress" class="input" placeholder="Ej: Calle 123, ciudad, referencia..." />
+          </div>
+        </div>
+        <div class="summary-divider"></div>
+        <div class="cart-totals">
+          <div class="cart-total-row"><span>Subtotal</span><span id="cartSubtotal">$0.00</span></div>
+          <div class="cart-total-row"><span>Envío</span><span id="cartShipping">$0.00</span></div>
+          <div class="cart-total-row total"><span>Total</span><span id="cartTotal">$0.00</span></div>
+        </div>
+        <div class="checkout-form" id="checkoutForm">
+          <label for="customerName">Nombre</label>
+          <input type="text" id="customerName" class="input" placeholder="Tu nombre" />
+          <label for="customerPhone">Teléfono / WhatsApp</label>
+          <input type="text" id="customerPhone" class="input" placeholder="Tu número de contacto" />
+        </div>
+        <button class="btn btn-primary btn-block" id="checkoutBtn">Confirmar pedido</button>
+        <p class="checkout-hint" id="checkoutHint">Al confirmar, el pedido se registrará como <strong>pendiente</strong> y se notificará al administrador por WhatsApp/SMS para su aceptación. El stock se descontará cuando el administrador acepte el pedido.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Supabase JS (CDN). Se usa solo si configuras SUPABASE_URL/KEY -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

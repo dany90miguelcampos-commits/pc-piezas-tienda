@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Administración - PC Parts Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-icon">🖥️</span>
+        <span class="brand-text">
+          <span class="brand-name" id="storeName">PC Parts Store</span>
+          <span class="brand-tagline">Panel de administración</span>
+        </span>
+      </a>
+      <div class="topbar-actions">
+        <a class="btn btn-ghost" href="index.html">Ver tienda</a>
+        <button class="btn btn-outline" id="logoutBtn" style="display:none;">Cerrar sesión</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-layout">
+    <div class="container">
+
+      <!-- Login -->
+      <section class="admin-card login-card" id="loginSection">
+        <h2>Iniciar sesión</h2>
+        <p>Accede para administrar productos, precios, stock e imágenes.</p>
+        <div class="admin-note" id="loginModeNote"></div>
+        <form id="loginForm">
+          <div class="form-group" style="margin-bottom:14px;">
+            <label class="label" for="loginEmail">Usuario / Email</label>
+            <input class="input" id="loginEmail" type="text" autocomplete="username" placeholder="admin" required />
+          </div>
+          <div class="form-group" style="margin-bottom:18px;">
+            <label class="label" for="loginPassword">Contraseña</label>
+            <input class="input" id="loginPassword" type="password" autocomplete="current-password" placeholder="••••••••" required />
+          </div>
+          <button class="btn btn-primary btn-block" type="submit" id="loginBtn">Entrar</button>
+        </form>
+        <p class="form-help" style="margin-top:14px;">En modo demo local: usuario <strong>admin</strong> / contraseña <strong>admin123</strong>. En producción usa el usuario creado en Supabase Auth.</p>
+      </section>
+
+      <!-- Admin panel -->
+      <section id="adminPanel" style="display:none;">
+        <div class="admin-header">
+          <div>
+            <p class="eyebrow">Administración</p>
+            <h1>Gestiona tu tienda</h1>
+            <p>Agrega productos, cambia precios, actualiza stock y sube imágenes. Los cambios se reflejan en la tienda.</p>
+          </div>
+          <div>
+            <button class="btn btn-primary" id="newProductBtn">+ Nuevo producto</button>
+          </div>
+        </div>
+
+        <div class="admin-note" id="adminModeNote"></div>
+
+        <!-- Settings -->
+        <div class="admin-card">
+          <h2>Configuración de la tienda</h2>
+          <p>Ajustes generales que se aplican al portal.</p>
+          <div class="settings-row">
+            <div class="form-group">
+              <label class="label" for="settingStoreName">Nombre de la tienda</label>
+              <input class="input" id="settingStoreName" type="text" placeholder="PC Parts Store" />
+            </div>
+            <div class="form-group">
+              <label class="label" for="settingDeliveryFee">Costo de entrega a domicilio</label>
+              <input class="input" id="settingDeliveryFee" type="number" min="0" step="0.01" placeholder="5.00" />
+            </div>
+            <div class="form-group">
+              <label class="label" for="settingAdminPhone">Móvil del administrador (pedidos)</label>
+              <input class="input" id="settingAdminPhone" type="text" placeholder="Ej: 593999999999" />
+              <div class="form-help">A este número llegará la notificación cuando un cliente realice un pedido.</div>
+            </div>
+            <div class="form-group">
+              <label class="label" for="settingNotifyMethod">Notificar al admin por</label>
+              <select class="input" id="settingNotifyMethod">
+                <option value="whatsapp">WhatsApp</option>
+                <option value="sms">SMS</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="label" for="settingWhatsapp">WhatsApp de tienda (opcional)</label>
+              <input class="input" id="settingWhatsapp" type="text" placeholder="Ej: 593999999999" />
+              <div class="form-help">Se usa como respaldo si no configuras el móvil del administrador.</div>
+            </div>
+            <div class="form-group" style="flex:0 0 auto;">
+              <label class="label" style="opacity:0;">.</label>
+              <button class="btn btn-outline" id="saveSettingsBtn">Guardar ajustes</button>
+            </div>
+          </div>
+          <p class="form-help">Al aceptar un pedido, el sistema descontará el stock y abrirá WhatsApp/SMS al cliente con el mensaje de confirmación.</p>
+        </div>
+
+        <!-- Product form -->
+        <div class="admin-card" id="productFormCard" style="display:none;">
+          <h2 id="productFormTitle">Nuevo producto</h2>
+          <p>Completa los datos. Los campos de compatibilidad ayudan a filtrar piezas (ej. DDR4 para Intel 8va).</p>
+          <form id="productForm">
+            <input type="hidden" id="productId" />
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="label" for="productCategory">Categoría *</label>
+                <select class="input" id="productCategory" required></select>
+              </div>
+              <div class="form-group">
+                <label class="label" for="productName">Nombre del producto *</label>
+                <input class="input" id="productName" type="text" required placeholder="Ej: Memoria RAM 8GB DDR4 2666MHz" />
+              </div>
+              <div class="form-group">
+                <label class="label" for="productBrand">Marca</label>
+                <input class="input" id="productBrand" type="text" placeholder="Ej: Kingston, ASUS, Intel" />
+              </div>
+              <div class="form-group">
+                <label class="label" for="productPrice">Precio (USD) *</label>
+                <input class="input" id="productPrice" type="number" min="0" step="0.01" required placeholder="0.00" />
+              </div>
+              <div class="form-group">
+                <label class="label" for="productStock">Stock disponible *</label>
+                <input class="input" id="productStock" type="number" min="0" step="1" required placeholder="0" />
+              </div>
+              <div class="form-group">
+                <label class="label" for="productGeneration">Generación / Plataforma</label>
+                <input class="input" id="productGeneration" type="text" placeholder="Ej: Intel 8va/9na, Ryzen 5000" />
+                <div class="form-help">Para motherboards/CPUs. Ayuda al filtro por generación.</div>
+              </div>
+              <div class="form-group">
+                <label class="label" for="productSocket">Socket</label>
+                <input class="input" id="productSocket" type="text" placeholder="Ej: LGA1151, AM4, LGA1700" />
+                <div class="form-help">Para motherboards/CPUs. Usado para compatibilidad del kit.</div>
+              </div>
+              <div class="form-group">
+                <label class="label" for="productRamType">Tipo de RAM (del producto)</label>
+                <select class="input" id="productRamType">
+                  <option value="">No aplica / No especificado</option>
+                  <option value="DDR3">DDR3</option>
+                  <option value="DDR4">DDR4</option>
+                  <option value="DDR5">DDR5</option>
+                </select>
+                <div class="form-help">Para memorias RAM: indica su tipo (DDR3/DDR4/DDR5).</div>
+              </div>
+              <div class="form-group">
+                <label class="label" for="productSupportedRam">Tipos de RAM soportados (motherboard)</label>
+                <input class="input" id="productSupportedRam" type="text" placeholder="Ej: DDR4 o DDR4,DDR5" />
+                <div class="form-help">Solo para motherboards. Separa con comas. Ej: una placa Intel 8va soporta DDR4.</div>
+              </div>
+              <div class="form-group">
+                <label class="label" for="productSupportedSockets">Sockets compatibles (disipador)</label>
+                <input class="input" id="productSupportedSockets" type="text" placeholder="Ej: LGA1151,LGA1200,AM4" />
+                <div class="form-help">Solo para disipadores/coolers. Separa con comas.</div>
+              </div>
+              <div class="form-group full">
+                <label class="label" for="productDescription">Descripción</label>
+                <textarea class="input" id="productDescription" placeholder="Describe la pieza, características principales, condición, etc."></textarea>
+              </div>
+              <div class="form-group">
+                <label class="label" for="productImage">Imagen del producto</label>
+                <input class="input" id="productImage" type="file" accept="image/*" />
+                <div class="form-help">Sube una foto real del producto. También puedes pegar una URL abajo.</div>
+                <div class="image-preview-wrap">
+                  <img id="productImagePreview" class="image-preview" src="https://placehold.co/280x200/eef3f8/5f6f85?text=Imagen" alt="Vista previa" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="label" for="productImageUrl">O URL de imagen</label>
+                <input class="input" id="productImageUrl" type="text" placeholder="https://..." />
+                <div class="form-help">Si subes un archivo, se usará el archivo. Si no, se usará esta URL.</div>
+                <div style="margin-top:18px;">
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="productActive" checked />
+                    <span>Producto activo (visible en la tienda)</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit" id="saveProductBtn">Guardar producto</button>
+              <button class="btn btn-ghost" type="button" id="cancelProductBtn">Cancelar</button>
+              <span class="form-help" id="productFormMsg"></span>
+            </div>
+          </form>
+        </div>
+
+        <!-- Products list -->
+        <div class="admin-card">
+          <div class="admin-toolbar">
+            <div class="admin-toolbar-left">
+              <div class="filter-group">
+                <label class="label" for="adminSearch">Buscar</label>
+                <input class="input" id="adminSearch" type="text" placeholder="Nombre, marca..." />
+              </div>
+              <div class="filter-group">
+                <label class="label" for="adminCategoryFilter">Categoría</label>
+                <select class="input" id="adminCategoryFilter">
+                  <option value="">Todas</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <span class="form-help" id="adminProductsCount"></span>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th>Categoría</th>
+                  <th>Precio</th>
+                  <th>Stock</th>
+                  <th>Compatibilidad</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="productsTableBody">
+                <tr><td colspan="7" style="padding:24px; color:#6a7b91;">Cargando productos...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Orders -->
+        <div class="admin-card">
+          <h2>Pedidos recientes</h2>
+          <p>Cuando un cliente hace un pedido, queda como <strong>pendiente</strong> y se notifica al administrador. Al aceptar, se descuenta el stock y se prepara un mensaje para el cliente.</p>
+          <div class="admin-note" style="margin-bottom:16px;">
+            <strong>Mensaje al aceptar:</strong> "Pedido Aceptado, será contactado en breve por nuestro trabajador, espere ser contactado, gracias"
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Cliente</th>
+                  <th>Entrega</th>
+                  <th>Total</th>
+                  <th>Items</th>
+                  <th>Estado</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="ordersTableBody">
+                <tr><td colspan="7" style="padding:24px; color:#6a7b91;">Cargando pedidos...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
