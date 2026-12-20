@@ -4,17 +4,29 @@
  */
 (function () {
   const CFG = window.APP_CONFIG;
+  const gh = {
+    owner: CFG.GITHUB_OWNER || '',
+    repo: CFG.GITHUB_REPO || '',
+    branch: CFG.GITHUB_BRANCH || 'main',
+    path: CFG.GITHUB_DATA_PATH || 'data/db.json',
+  };
+  const HAS_GITHUB = !!(gh.owner && gh.repo && gh.path);
   const fbCfg = CFG.FIREBASE_CONFIG || {};
-  const HAS_FIREBASE = !!(fbCfg.apiKey && fbCfg.projectId);
-  const HAS_SUPABASE = !!(!HAS_FIREBASE && CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
+  const HAS_FIREBASE = !!(!HAS_GITHUB && fbCfg.apiKey && fbCfg.projectId);
+  const HAS_SUPABASE = !!(!HAS_GITHUB && !HAS_FIREBASE && CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
   let sb = null;          // supabase client
   let db = null;          // firestore
   let auth = null;        // firebase auth
   let storage = null;     // firebase storage
 
+  // GitHub mode state
+  let ghDb = null;        // cached db json
+  let ghSha = null;       // current file sha
+
   const LS_KEY = 'pcparts_demo_db_v1';
   const LS_SESSION = 'pcparts_demo_session';
+  const GH_TOKEN_KEY = 'pcparts_gh_token';
 
   // ---------- Utilidades ----------
   const uid = () => 'p_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -65,8 +77,99 @@
   }
   function saveDemo(db) { localStorage.setItem(LS_KEY, JSON.stringify(db)); }
 
+  // ---------- GitHub helpers ----------
+  function getGitHubToken() { return sessionStorage.getItem(GH_TOKEN_KEY) || localStorage.getItem(GH_TOKEN_KEY) || ''; }
+  function setGitHubToken(token, remember) {
+    sessionStorage.setItem(GH_TOKEN_KEY, token);
+    if (remember) localStorage.setItem(GH_TOKEN_KEY, token);
+    else localStorage.removeItem(GH_TOKEN_KEY);
+  }
+  function clearGitHubToken() { sessionStorage.removeItem(GH_TOKEN_KEY); localStorage.removeItem(GH_TOKEN_KEY); }
+
+  function utf8ToBase64(str) {
+    return btoa(unescape(encodeURIComponent(str)));
+  }
+  function base64ToUtf8(b64) {
+    return decodeURIComponent(escape(atob(b64.replace(/\n/g, ''))));
+  }
+
+  async function githubReadDb(force) {
+    if (ghDb && !force) return ghDb;
+    // Leer desde raw.githubusercontent (público) o desde la misma web
+    const url = `https://raw.githubusercontent.com/${gh.owner}/${gh.repo}/${gh.branch}/${gh.path}?ts=${Date.now()}`;
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) {
+      // fallback: intentar leer local (útil en pruebas)
+      const local = await fetch(gh.path + '?ts=' + Date.now(), { cache: 'no-store' }).catch(() => null);
+      if (local && local.ok) { ghDb = await local.json(); return ghDb; }
+      throw new Error('No se pudo leer la base de datos (data/db.json).');
+    }
+    ghDb = await res.json();
+    // normalizar
+    ghDb.categories = ghDb.categories || seedDemo().categories;
+    ghDb.products = ghDb.products || [];
+    ghDb.settings = ghDb.settings || {};
+    ghDb.orders = ghDb.orders || [];
+    return ghDb;
+  }
+
+  async function githubGetSha() {
+    const token = getGitHubToken();
+    const url = `https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${gh.path}?ref=${encodeURIComponent(gh.branch)}`;
+    const res = await fetch(url, {
+      headers: {
+        'Accept': 'application/vnd.github+json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+      }
+    });
+    if (!res.ok) {
+      if (res.status === 404) return null;
+      const t = await res.text().catch(()=>'');
+      throw new Error('No se pudo obtener SHA del archivo. ' + t);
+    }
+    const data = await res.json();
+    ghSha = data.sha || null;
+    return ghSha;
+  }
+
+  async function githubWriteDb(message) {
+    const token = getGitHubToken();
+    if (!token) throw new Error('Falta el token de GitHub. Inicia sesión en el panel admin con tu token (PAT).');
+    // obtener sha actualizado
+    const sha = await githubGetSha();
+    const content = utf8ToBase64(JSON.stringify(ghDb, null, 2));
+    const url = `https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${gh.path}`;
+    const body = {
+      message: message || 'Actualizar datos de la tienda',
+      content,
+      branch: gh.branch,
+      ...(sha ? { sha } : {})
+    };
+    const res = await fetch(url, {
+      method: 'PUT',
+      headers: {
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      const msg = err && err.message ? err.message : `HTTP ${res.status}`;
+      throw new Error('No se pudo guardar en GitHub: ' + msg);
+    }
+    const data = await res.json();
+    ghSha = data.content && data.content.sha ? data.content.sha : ghSha;
+    return data;
+  }
+
   // ---------- Init ----------
   async function init() {
+    if (HAS_GITHUB) {
+      await githubReadDb(true);
+      return { mode: 'github' };
+    }
     if (HAS_FIREBASE) {
       if (!window.firebase) throw new Error('Firebase SDK no cargó. Revisa tu conexión o los scripts en el HTML.');
       if (!firebase.apps.length) firebase.initializeApp(fbCfg);
@@ -105,11 +208,15 @@
 
   // ---------- Categories ----------
   async function getCategories() {
+    if (HAS_GITHUB) {
+      const d = await githubReadDb();
+      const items = clone(d.categories || []);
+      return items.length ? items.sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)) : seedDemo().categories;
+    }
     if (HAS_FIREBASE) {
       const snap = await db.collection('categories').orderBy('sort_order').get();
       const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       if (items.length) return items;
-      // Fallback si no se sembraron categorías
       return seedDemo().categories;
     }
     if (HAS_SUPABASE) {
@@ -124,7 +231,12 @@
   // ---------- Products ----------
   async function getProducts(filters = {}) {
     let items = [];
-    if (HAS_FIREBASE) {
+    if (HAS_GITHUB) {
+      const d = await githubReadDb();
+      items = clone(d.products || []);
+      if (filters.category_id) items = items.filter(p => p.category_id === filters.category_id);
+      if (filters.activeOnly) items = items.filter(p => p.active);
+    } else if (HAS_FIREBASE) {
       let q = db.collection('products');
       if (filters.category_id) q = q.where('category_id', '==', filters.category_id);
       if (filters.activeOnly) q = q.where('active', '==', true);
@@ -183,6 +295,10 @@
   }
 
   async function getProduct(id) {
+    if (HAS_GITHUB) {
+      const d = await githubReadDb();
+      return clone((d.products || []).find(p => p.id === id) || null);
+    }
     if (HAS_FIREBASE) {
       const doc = await db.collection('products').doc(id).get();
       return doc.exists ? { id: doc.id, ...doc.data() } : null;
@@ -214,6 +330,17 @@
     const id = payload.id || uid();
     payload.updated_at = nowIso();
     if (!payload.created_at) payload.created_at = nowIso();
+    if (HAS_GITHUB) {
+      const d = await githubReadDb(true);
+      d.products = d.products || [];
+      const idx = d.products.findIndex(p => p.id === id);
+      const item = { ...payload, id };
+      if (idx >= 0) d.products[idx] = { ...d.products[idx], ...item };
+      else d.products.unshift(item);
+      ghDb = d;
+      await githubWriteDb(`Admin: guardar producto ${item.name || id}`);
+      return clone(item);
+    }
     if (HAS_FIREBASE) {
       await db.collection('products').doc(id).set(payload, { merge: true });
       const doc = await db.collection('products').doc(id).get();
@@ -239,6 +366,13 @@
   }
 
   async function deleteProduct(id) {
+    if (HAS_GITHUB) {
+      const d = await githubReadDb(true);
+      d.products = (d.products || []).filter(p => p.id !== id);
+      ghDb = d;
+      await githubWriteDb(`Admin: eliminar producto ${id}`);
+      return true;
+    }
     if (HAS_FIREBASE) { await db.collection('products').doc(id).delete(); return true; }
     if (HAS_SUPABASE) { const { error } = await sb.from('products').delete().eq('id', id); if (error) throw error; return true; }
     const d = loadDemo(); d.products = d.products.filter(p => p.id !== id); saveDemo(d); return true;
@@ -247,6 +381,29 @@
   // ---------- Imágenes ----------
   async function uploadImage(file) {
     if (!file) return '';
+    if (HAS_GITHUB) {
+      // Sube la imagen al repo (carpeta assets/uploads) vía GitHub API.
+      // Nota: para imágenes grandes es mejor usar una URL externa.
+      const max = 900 * 1024; // ~900KB
+      if (file.size > max) throw new Error('La imagen es muy grande para subir al repo (>900KB). Usa una URL de imagen o una imagen más liviana.');
+      const token = getGitHubToken();
+      if (!token) throw new Error('Falta el token de GitHub para subir imágenes.');
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');
+      const path = `assets/uploads/${Date.now()}_${Math.random().toString(36).slice(2,8)}.${ext}`;
+      const base64 = await fileToBase64Pure(file);
+      const url = `https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${path}`;
+      const res = await fetch(url, {
+        method: 'PUT',
+        headers: { 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ message: `Admin: subir imagen ${path}`, content: base64, branch: gh.branch })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(()=>({}));
+        throw new Error('No se pudo subir la imagen a GitHub: ' + (err.message || res.status));
+      }
+      // URL pública (GitHub Pages)
+      return `https://${gh.owner}.github.io/${gh.repo}/${path}`;
+    }
     if (HAS_FIREBASE) {
       const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
       const path = `products/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
@@ -265,6 +422,19 @@
     return await fileToDataUrl(file);
   }
 
+  function fileToBase64Pure(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result || '');
+        const base64 = result.split(',')[1] || '';
+        resolve(base64);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
   function fileToDataUrl(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -276,6 +446,10 @@
 
   // ---------- Settings ----------
   async function getSettings() {
+    if (HAS_GITHUB) {
+      const d = await githubReadDb();
+      return clone(d.settings || {});
+    }
     if (HAS_FIREBASE) {
       const snap = await db.collection('settings').get();
       const obj = {};
@@ -294,6 +468,14 @@
   }
 
   async function saveSetting(key, value) {
+    if (HAS_GITHUB) {
+      const d = await githubReadDb(true);
+      d.settings = d.settings || {};
+      d.settings[key] = value;
+      ghDb = d;
+      await githubWriteDb(`Admin: actualizar configuración ${key}`);
+      return true;
+    }
     if (HAS_FIREBASE) { await db.collection('settings').doc(key).set({ value }, { merge: true }); return true; }
     if (HAS_SUPABASE) { const { error } = await sb.from('settings').upsert({ key, value }); if (error) throw error; return true; }
     const d = loadDemo(); d.settings = d.settings || {}; d.settings[key] = value; saveDemo(d); return true;
@@ -314,6 +496,24 @@
       notes: order.notes || '',
       created_at: nowIso(),
     };
+    if (HAS_GITHUB) {
+      const token = getGitHubToken();
+      const row = { ...payload, id: uid() };
+      if (token) {
+        const d = await githubReadDb(true);
+        d.orders = d.orders || [];
+        d.orders.unshift(row);
+        ghDb = d;
+        await githubWriteDb(`Pedido nuevo: ${row.customer_name || row.id}`);
+        return clone(row);
+      }
+      // Cliente público (sin token): guardar localmente y continuar con notificación WhatsApp/SMS
+      const d = loadDemo();
+      d.orders = d.orders || [];
+      d.orders.unshift(row);
+      saveDemo(d);
+      return clone(row);
+    }
     if (HAS_FIREBASE) {
       const ref = await db.collection('orders').add(payload);
       const doc = await ref.get();
@@ -329,6 +529,10 @@
   }
 
   async function getOrders() {
+    if (HAS_GITHUB) {
+      const d = await githubReadDb(true);
+      return clone(d.orders || []);
+    }
     if (HAS_FIREBASE) {
       const snap = await db.collection('orders').orderBy('created_at', 'desc').limit(100).get();
       return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -342,6 +546,15 @@
   }
 
   async function updateOrder(id, patch) {
+    if (HAS_GITHUB) {
+      const d = await githubReadDb(true);
+      const idx = (d.orders || []).findIndex(o => o.id === id);
+      if (idx < 0) throw new Error('Pedido no encontrado');
+      d.orders[idx] = { ...d.orders[idx], ...patch };
+      ghDb = d;
+      await githubWriteDb(`Admin: actualizar pedido ${id} (${patch.status || 'actualizado'})`);
+      return clone(d.orders[idx]);
+    }
     if (HAS_FIREBASE) {
       await db.collection('orders').doc(id).set(patch, { merge: true });
       const doc = await db.collection('orders').doc(id).get();
@@ -360,8 +573,29 @@
 
   async function decrementStockForOrder(items) {
     const list = Array.isArray(items) ? items : [];
+    if (HAS_GITHUB) {
+      const d = await githubReadDb(true);
+      d.products = d.products || [];
+      // verificar
+      for (const item of list) {
+        const qty = Number(item.qty || 0);
+        if (!item.id || qty <= 0) continue;
+        const p = d.products.find(x => x.id === item.id);
+        if (!p) throw new Error(`Producto no encontrado: ${item.name || item.id}`);
+        if (Number(p.stock || 0) < qty) throw new Error(`Stock insuficiente para "${p.name}". Disponible: ${p.stock}, requerido: ${qty}.`);
+      }
+      // descontar
+      for (const item of list) {
+        const qty = Number(item.qty || 0);
+        if (!item.id || qty <= 0) continue;
+        const p = d.products.find(x => x.id === item.id);
+        if (p) { p.stock = Number(p.stock || 0) - qty; p.updated_at = nowIso(); }
+      }
+      ghDb = d;
+      await githubWriteDb('Admin: descontar stock por pedido aceptado');
+      return true;
+    }
     if (HAS_FIREBASE) {
-      // Transacción para evitar descuentos inconsistentes
       await db.runTransaction(async (tx) => {
         const refs = [];
         for (const item of list) {
@@ -411,6 +645,11 @@
 
   // ---------- Auth ----------
   async function getSession() {
+    if (HAS_GITHUB) {
+      const token = getGitHubToken();
+      if (!token) return null;
+      return { github: true, token: true };
+    }
     if (HAS_FIREBASE) {
       return new Promise((resolve) => {
         const unsub = auth.onAuthStateChanged(user => { unsub(); resolve(user); });
@@ -423,17 +662,32 @@
     return localStorage.getItem(LS_SESSION) === '1' ? { demo: true } : null;
   }
 
-  async function signIn(email, password) {
+  async function signIn(emailOrToken, password) {
+    if (HAS_GITHUB) {
+      const token = String(emailOrToken || '').trim();
+      if (!token) throw new Error('Ingresa tu token de GitHub (PAT).');
+      // Validar token
+      const res = await fetch('https://api.github.com/user', {
+        headers: { 'Accept': 'application/vnd.github+json', 'Authorization': `Bearer ${token}` }
+      });
+      if (!res.ok) throw new Error('Token de GitHub inválido o sin permisos.');
+      const user = await res.json();
+      // guardar token (password field lo usamos como "recordar" no; mejor siempre session)
+      const remember = !!password && password !== '__no__';
+      // En modo GitHub, el segundo campo lo usamos como "recordar token" (true/false) desde admin.js
+      setGitHubToken(token, remember);
+      return { github: true, login: user.login };
+    }
     if (HAS_FIREBASE) {
-      const cred = await auth.signInWithEmailAndPassword(email, password);
+      const cred = await auth.signInWithEmailAndPassword(emailOrToken, password);
       return cred.user;
     }
     if (HAS_SUPABASE) {
-      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      const { data, error } = await sb.auth.signInWithPassword({ email: emailOrToken, password });
       if (error) throw error;
       return data.session;
     }
-    if (email === CFG.DEMO_ADMIN_USER && password === CFG.DEMO_ADMIN_PASS) {
+    if (emailOrToken === CFG.DEMO_ADMIN_USER && password === CFG.DEMO_ADMIN_PASS) {
       localStorage.setItem(LS_SESSION, '1');
       return { demo: true };
     }
@@ -441,13 +695,14 @@
   }
 
   async function signOut() {
+    if (HAS_GITHUB) { clearGitHubToken(); return; }
     if (HAS_FIREBASE) { await auth.signOut(); return; }
     if (HAS_SUPABASE) { await sb.auth.signOut(); return; }
     localStorage.removeItem(LS_SESSION);
   }
 
-  function isBackend() { return HAS_FIREBASE || HAS_SUPABASE; }
-  function backendName() { return HAS_FIREBASE ? 'firebase' : HAS_SUPABASE ? 'supabase' : 'demo'; }
+  function isBackend() { return HAS_GITHUB || HAS_FIREBASE || HAS_SUPABASE; }
+  function backendName() { return HAS_GITHUB ? 'github' : HAS_FIREBASE ? 'firebase' : HAS_SUPABASE ? 'supabase' : 'demo'; }
 
   window.Store = {
     init, isSupabase: isBackend, backendName, money,

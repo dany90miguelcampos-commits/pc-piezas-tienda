@@ -16,7 +16,15 @@
  * Si no configuras Firebase ni Supabase, funciona en MODO DEMO local.
  */
 window.APP_CONFIG = {
-  // --- Firebase ---
+  // --- GitHub (Opción recomendada para este proyecto) ---
+  // El admin edita desde la web y los cambios se guardan en data/db.json del repo vía GitHub API.
+  // Requiere un token de GitHub (PAT) con permiso de contenido (Contents: Read/Write) al iniciar sesión en admin.
+  GITHUB_OWNER: 'dany90miguelcampos-commits',
+  GITHUB_REPO: 'pc-piezas-tienda',
+  GITHUB_BRANCH: 'main',
+  GITHUB_DATA_PATH: 'data/db.json',
+
+  // --- Firebase (alternativa) ---
   FIREBASE_CONFIG: {
     apiKey: "",
     authDomain: "",

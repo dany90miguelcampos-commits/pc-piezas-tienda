@@ -96,9 +96,10 @@
 
   function setModeBadge(mode) {
     const el = $('modeBadge');
-    if (mode === 'firebase') el.textContent = 'Conectado a Firebase';
+    if (mode === 'github') el.textContent = 'Conectado a GitHub (datos en el repositorio)';
+    else if (mode === 'firebase') el.textContent = 'Conectado a Firebase';
     else if (mode === 'supabase') el.textContent = 'Conectado a Supabase';
-    else el.textContent = 'Modo demo local (configura Firebase para producción)';
+    else el.textContent = 'Modo demo local';
   }
 
   function hydrateStoreName() {

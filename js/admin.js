@@ -15,6 +15,7 @@
     bindEvents();
     const info = await Store.init();
     renderModeNotes(info.mode);
+    adjustLoginForm(info.mode);
     await loadCategories();
     populateCategorySelects();
 
@@ -24,6 +25,21 @@
       await loadAll();
     } else {
       showLogin();
+    }
+  }
+
+  function adjustLoginForm(mode) {
+    const emailLabel = document.querySelector('label[for="loginEmail"]');
+    const passLabel = document.querySelector('label[for="loginPassword"]');
+    const emailInput = $('loginEmail');
+    const passInput = $('loginPassword');
+    const help = document.querySelector('#loginSection .form-help');
+    if (mode === 'github') {
+      if (emailLabel) emailLabel.textContent = 'Token de GitHub (PAT)';
+      if (passLabel) passLabel.textContent = 'Contraseña admin (opcional, no se usa)';
+      if (emailInput) { emailInput.placeholder = 'ghp_xxxxxxxxxxxxxxxxxxxx'; emailInput.type = 'password'; }
+      if (passInput) { passInput.placeholder = '(deja vacío)'; passInput.required = false; passInput.value = ''; passInput.parentElement.style.display = 'none'; }
+      if (help) help.innerHTML = 'Usa un <strong>token de GitHub (PAT)</strong> con permiso para editar el contenido del repositorio. El token se guarda en este navegador para administrar la tienda.';
     }
   }
 
@@ -43,15 +59,18 @@
   function renderModeNotes(mode) {
     const loginNote = $('loginModeNote');
     const adminNote = $('adminModeNote');
-    if (mode === 'firebase') {
+    if (mode === 'github') {
+      loginNote.innerHTML = '<strong>Modo GitHub:</strong> los productos/pedidos se guardan en <code>data/db.json</code> de tu repositorio. Para administrar, inicia sesión con un token de GitHub (PAT).';
+      adminNote.innerHTML = '<strong>Modo GitHub:</strong> los cambios se guardan en tu repositorio GitHub y GitHub Pages los publica (puede tardar 1-2 minutos en verse en la tienda).';
+    } else if (mode === 'firebase') {
       loginNote.innerHTML = '<strong>Modo Firebase:</strong> ingresa con el email y contraseña del usuario administrador creado en Firebase Authentication.';
       adminNote.innerHTML = '<strong>Modo Firebase:</strong> los cambios se guardan en Firestore/Storage y se reflejan en la tienda para todos los usuarios.';
     } else if (mode === 'supabase') {
       loginNote.innerHTML = '<strong>Modo Supabase:</strong> ingresa con el email y contraseña del usuario administrador creado en Supabase Auth.';
       adminNote.innerHTML = '<strong>Modo Supabase:</strong> los cambios se guardan en la base de datos y se reflejan en la tienda para todos los usuarios.';
     } else {
-      loginNote.innerHTML = '<strong>Modo demo local:</strong> los datos se guardan solo en este navegador (localStorage). Para que los cambios sean reales para todos, configura Firebase en <code>js/config.js</code>.';
-      adminNote.innerHTML = '<strong>Modo demo local:</strong> estás editando datos locales de este navegador. Para producción configura Firebase y los cambios serán visibles para todos.';
+      loginNote.innerHTML = '<strong>Modo demo local:</strong> los datos se guardan solo en este navegador (localStorage). Configura GitHub/Firebase para producción.';
+      adminNote.innerHTML = '<strong>Modo demo local:</strong> estás editando datos locales de este navegador. Para producción configura GitHub o Firebase.';
     }
   }
 
